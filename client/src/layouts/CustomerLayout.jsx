@@ -2,6 +2,7 @@ import { Outlet } from "react-router-dom";
 import { Globe } from "lucide-react";
 import Header from "../components/layouts/Customer/Header";
 import Footer from "../components/layouts/Customer/Footer";
+import AIChatBotWidget from "../components/layouts/Customer/AIChatBotWidget";
 
 const CustomerLayout = () => {
   return (
@@ -23,6 +24,9 @@ const CustomerLayout = () => {
       </main>
 
       <Footer />
+
+      {/* Trợ lý AI tư vấn phòng trọ nổi (Floating Chatbot Widget) */}
+      <AIChatBotWidget />
     </div>
   );
 };

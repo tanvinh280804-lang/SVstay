@@ -2,10 +2,12 @@ import { Router } from "express";
 import * as RoomController from "../controllers/Room.controller.js";
 import * as RoomTypeController from "../controllers/RoomType.controller.js";
 import * as AuthController from "../controllers/Auth.controller.js";
+import * as AIChatBotController from "../controllers/AIChatBot.controller.js";
 import { customerAuthorize } from "../middlewares/Customer.middleware.js";
 
 const customerRouter = Router();
 
+// ==================== Customer Auth routes ====================
 customerRouter.post("/register", AuthController.customerRegister);
 customerRouter.post("/login", AuthController.customerLogin);
 customerRouter.get("/me", customerAuthorize, AuthController.getCustomerMe);
@@ -21,6 +23,9 @@ customerRouter.get("/rooms/:idOrSlug", RoomController.getRoomDetailForCustomer);
 
 // 3. Lấy danh sách loại phòng cho bộ lọc
 customerRouter.get("/room-types", RoomTypeController.getAllRoomTypes);
+
+// ==================== AI Chatbot Tư vấn phòng trọ ====================
+customerRouter.post("/chatbot", AIChatBotController.chatWithBot);
 
 // ==================== Alias routes (dạng số ít /room) ====================
 customerRouter.get("/room", RoomController.getActiveRoomsForCustomer);
