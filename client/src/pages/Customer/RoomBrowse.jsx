@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  GraduationCap,
   Loader2,
   MapPin,
   Ruler,
@@ -14,9 +15,30 @@ import {
   SlidersHorizontal,
   Users,
 } from "lucide-react";
-import { getActiveRooms, getRoomTypes } from "../../services/Customer/Room.service";
+import { getActiveRooms, getRoomTypes, getUniversities } from "../../Services/Customer/Room.service";
 
-const initialFilters = { search: "", district: "", room_type_id: "", min_price: "", max_price: "", sort: "-createdAt" };
+const initialFilters = {
+  search: "",
+  district: "",
+  room_type_id: "",
+  university_id: "",
+  min_price: "",
+  max_price: "",
+  sort: "-createdAt",
+};
+
+const PRICE_PRESETS = [
+  { label: "Dưới 2 triệu", min: "", max: "2" },
+  { label: "2 - 4 triệu", min: "2", max: "4" },
+  { label: "4 - 7 triệu", min: "4", max: "7" },
+  { label: "Trên 7 triệu", min: "7", max: "" },
+];
+
+const toVnd = (value) => {
+  if (value === "" || value === null || value === undefined) return "";
+  const amount = Number(value);
+  return Number.isFinite(amount) ? Math.round(amount * 1_000_000) : "";
+};
 
 const money = (value) => `${Number(value || 0).toLocaleString("vi-VN")} đ`;
 
@@ -38,10 +60,12 @@ export default function RoomBrowse() {
     ...initialFilters,
     search: searchParams.get("search") || "",
     room_type_id: searchParams.get("room_type_id") || "",
+    university_id: searchParams.get("university_id") || "",
   });
   const [filters, setFilters] = useState(initialQueryFilters);
   const [draft, setDraft] = useState(initialQueryFilters);
   const [types, setTypes] = useState([]);
+  const [universities, setUniversities] = useState([]);
   const [result, setResult] = useState({ key: null, rooms: [], pagination: null, error: "" });
   const [pagination, setPagination] = useState({ page: 1, total: 0, totalPages: 1 });
   const requestKey = JSON.stringify([filters, pagination.page]);
@@ -49,17 +73,42 @@ export default function RoomBrowse() {
   const error = result.key === requestKey ? result.error : "";
   const rooms = result.key === requestKey ? result.rooms : [];
 
-  useEffect(() => { getRoomTypes().then(setTypes); }, []);
+  useEffect(() => {
+    getRoomTypes().then(setTypes);
+    getUniversities().then(setUniversities);
+  }, []);
   useEffect(() => {
     let alive = true;
-    getActiveRooms({ ...filters, page: pagination.page, limit: 12 })
+    getActiveRooms({
+      ...filters,
+      min_price: toVnd(filters.min_price),
+      max_price: toVnd(filters.max_price),
+      page: pagination.page,
+      limit: 12,
+    })
       .then((response) => { if (alive) { setResult({ key: requestKey, rooms: response?.rooms || [], pagination: response?.pagination || null, error: "" }); if (response?.pagination) setPagination((current) => ({ ...current, ...response.pagination })); } })
       .catch((err) => { if (alive) setResult({ key: requestKey, rooms: [], pagination: null, error: err.message || "Không thể tải danh sách phòng." }); });
     return () => { alive = false; };
   }, [filters, pagination.page, requestKey]);
 
+  const universityGroups = universities.reduce((groups, university) => {
+    const city = university.city || "Khác";
+    if (!groups[city]) groups[city] = [];
+    groups[city].push(university);
+    return groups;
+  }, {});
+
   const updateDraft = (event) => setDraft((current) => ({ ...current, [event.target.name]: event.target.value }));
-  const submit = (event) => { event.preventDefault(); setPagination((current) => ({ ...current, page: 1 })); setFilters(draft); };
+  const submit = (event) => {
+    event.preventDefault();
+    const next = { ...draft };
+    if (next.min_price !== "" && next.max_price !== "" && Number(next.min_price) > Number(next.max_price)) {
+      [next.min_price, next.max_price] = [next.max_price, next.min_price];
+      setDraft(next);
+    }
+    setPagination((current) => ({ ...current, page: 1 }));
+    setFilters(next);
+  };
 
   return (
     <div
@@ -111,8 +160,8 @@ export default function RoomBrowse() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3 lg:grid-cols-6">
-            <label className="relative md:col-span-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3 lg:grid-cols-12">
+            <label className="relative md:col-span-2 lg:col-span-4">
               <span className="mb-1.5 block text-[11px] font-semibold text-[#526159]">Từ khóa</span>
               <Search size={16} className="absolute left-3 top-[38px] text-[#EA580C]" />
               <input
@@ -124,7 +173,7 @@ export default function RoomBrowse() {
               />
             </label>
 
-            <label>
+            <label className="lg:col-span-2">
               <span className="mb-1.5 block text-[11px] font-semibold text-[#526159]">Khu vực</span>
               <input
                 name="district"
@@ -135,7 +184,30 @@ export default function RoomBrowse() {
               />
             </label>
 
-            <label className="relative">
+            <label className="relative lg:col-span-3">
+              <span className="mb-1.5 block text-[11px] font-semibold text-[#526159]">Trường đại học</span>
+              <GraduationCap size={16} className="pointer-events-none absolute left-3 top-[38px] text-[#7B857F]" />
+              <select
+                name="university_id"
+                value={draft.university_id}
+                onChange={updateDraft}
+                className={`${selectClass} pl-9`}
+              >
+                <option value="">Tất cả trường</option>
+                {Object.entries(universityGroups).map(([city, items]) => (
+                  <optgroup key={city} label={city}>
+                    {items.map((university) => (
+                      <option key={university._id} value={university._id}>
+                        {university.short_name ? `${university.short_name} - ${university.name}` : university.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+              <ChevronDown size={16} className="pointer-events-none absolute right-3 top-[38px] text-[#7B857F]" />
+            </label>
+
+            <label className="relative lg:col-span-3">
               <span className="mb-1.5 block text-[11px] font-semibold text-[#526159]">Loại phòng</span>
               <select name="room_type_id" value={draft.room_type_id} onChange={updateDraft} className={selectClass}>
                 <option value="">Tất cả loại phòng</option>
@@ -146,33 +218,71 @@ export default function RoomBrowse() {
               <ChevronDown size={16} className="pointer-events-none absolute right-3 top-[38px] text-[#7B857F]" />
             </label>
 
-            <label>
-              <span className="mb-1.5 block text-[11px] font-semibold text-[#526159]">Giá từ</span>
-              <input
-                name="min_price"
-                type="number"
-                min="0"
-                value={draft.min_price}
-                onChange={updateDraft}
-                placeholder="0 đ"
-                className={inputClass}
-              />
-            </label>
+            <div className="md:col-span-2 lg:col-span-5">
+              <span className="mb-1.5 block text-[11px] font-semibold text-[#526159]">
+                Giá thuê (triệu đồng/tháng)
+              </span>
+              <div className="flex items-center gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <input
+                    name="min_price"
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={draft.min_price}
+                    onChange={updateDraft}
+                    placeholder="Từ"
+                    className={`${inputClass} pr-12`}
+                  />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-[#7B857F]">
+                    triệu
+                  </span>
+                </div>
+                <span className="shrink-0 text-sm font-semibold text-[#B7BFB8]">–</span>
+                <div className="relative min-w-0 flex-1">
+                  <input
+                    name="max_price"
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={draft.max_price}
+                    onChange={updateDraft}
+                    placeholder="Đến"
+                    className={`${inputClass} pr-12`}
+                  />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-[#7B857F]">
+                    triệu
+                  </span>
+                </div>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {PRICE_PRESETS.map((preset) => {
+                  const active = draft.min_price === preset.min && draft.max_price === preset.max;
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() =>
+                        setDraft((current) => ({
+                          ...current,
+                          min_price: active ? "" : preset.min,
+                          max_price: active ? "" : preset.max,
+                        }))
+                      }
+                      className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold transition ${
+                        active
+                          ? "border-[#174C3C] bg-[#174C3C] text-white"
+                          : "border-[#DCE4DF] bg-[#FAFAF6] text-[#526159] hover:border-[#174C3C] hover:text-[#174C3C]"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-            <label>
-              <span className="mb-1.5 block text-[11px] font-semibold text-[#526159]">Giá đến</span>
-              <input
-                name="max_price"
-                type="number"
-                min="0"
-                value={draft.max_price}
-                onChange={updateDraft}
-                placeholder="10.000.000 đ"
-                className={inputClass}
-              />
-            </label>
-
-            <label className="relative md:col-span-3 lg:col-span-1">
+            <label className="relative md:col-span-3 lg:col-span-3">
               <span className="mb-1.5 block text-[11px] font-semibold text-[#526159]">Sắp xếp</span>
               <select name="sort" value={draft.sort} onChange={updateDraft} className={selectClass}>
                 <option value="-createdAt">Mới đăng</option>
@@ -183,7 +293,7 @@ export default function RoomBrowse() {
               <ChevronDown size={16} className="pointer-events-none absolute right-3 top-[38px] text-[#7B857F]" />
             </label>
 
-            <div className="flex items-end md:col-span-3 lg:col-span-6 lg:justify-end">
+            <div className="flex items-end md:col-span-3 lg:col-span-4 lg:justify-end">
               <button
                 type="submit"
                 className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#174C3C] px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0f362a] lg:w-auto"
@@ -264,6 +374,27 @@ export default function RoomBrowse() {
                     <MapPin size={13} className="shrink-0 text-[#7B857F]" />
                     {roomAddress(room) || "Chưa cập nhật địa chỉ"}
                   </p>
+
+                  {room.nearby_universities?.length ? (
+                    <div
+                      className="mt-2 flex w-fit max-w-full items-center gap-1.5 rounded-md border border-[#DCE4DF] bg-[#F0F4EF] px-2 py-1 text-[11px] font-bold text-[#174C3C]"
+                      title={room.nearby_universities
+                        .map((university) => university.name)
+                        .join(", ")}
+                    >
+                      <GraduationCap size={13} className="shrink-0" />
+                      <span className="truncate">
+                        Gần trường:{" "}
+                        {room.nearby_universities
+                          .slice(0, 2)
+                          .map((university) => university.short_name || university.name)
+                          .join(", ")}
+                        {room.nearby_universities.length > 2
+                          ? ` +${room.nearby_universities.length - 2}`
+                          : ""}
+                      </span>
+                    </div>
+                  ) : null}
 
                   <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#4F5A54]">
                     {room.area ? (

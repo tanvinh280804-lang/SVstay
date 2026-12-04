@@ -7,7 +7,7 @@ import {
   customerLogout,
   getCurrentCustomer,
   isCustomerAuthenticated,
-} from "../../../services/Auth/CustomerAuth.service";
+} from "../../../Services/Auth/CustomerAuth.service";
 
 const navLinks = [
   { title: "Trang chủ", path: "/" },

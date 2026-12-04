@@ -23,8 +23,8 @@ import {
   Wallet,
   Zap,
 } from "lucide-react";
-import { getOwnerRooms } from "../../services/Owner/Room.service";
-import { getCurrentOwner } from "../../services/Auth/OwnerLogin.service";
+import { getOwnerRooms } from "../../Services/Owner/Room.service";
+import { getCurrentOwner } from "../../Services/Auth/OwnerLogin.service";
 
 const STATUS_MAP = {
   2: {

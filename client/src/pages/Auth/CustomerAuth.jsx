@@ -18,7 +18,7 @@ import {
   UserPlus,
   UserRound,
 } from "lucide-react";
-import { customerLogin, customerRegister } from "../../services/Auth/CustomerAuth.service";
+import { customerLogin, customerRegister } from "../../Services/Auth/CustomerAuth.service";
 
 const inputClass =
   "h-11 w-full rounded-lg bg-[#F7F7F3] pl-10 pr-4 text-sm text-[#19211D] outline-none transition placeholder:text-[#707974] focus:bg-white focus:ring-2 focus:ring-[#174C3C]/20";
@@ -64,7 +64,8 @@ export default function CustomerAuth({ mode = "login" }) {
     event.preventDefault();
 
     if (isRegister && role === "landlord") {
-      toast.info("Đăng ký tài khoản Chủ nhà sẽ sớm được hỗ trợ. Hiện bạn có thể đăng nhập tại trang Chủ nhà.");
+      // Chủ nhà có trang đăng ký riêng (cần Admin duyệt), không đăng ký chung với sinh viên.
+      navigate("/owner/register");
       return;
     }
 
@@ -135,8 +136,9 @@ export default function CustomerAuth({ mode = "login" }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setRole("landlord")}
-                  className={`flex items-center justify-center gap-2.5 rounded-lg px-4 py-3 text-sm transition-all duration-200 ${role === "landlord" ? "bg-white font-semibold text-[#174C3C] shadow-sm" : "font-medium text-[#526159] hover:text-[#19211D]"}`}
+                  onClick={() => navigate("/owner/register")}
+                  title="Chuyển sang trang đăng ký tài khoản Chủ trọ"
+                  className="flex items-center justify-center gap-2.5 rounded-lg px-4 py-3 text-sm font-medium text-[#526159] transition-all duration-200 hover:text-[#19211D]"
                 >
                   <Building2 size={20} />
                   Tôi là Chủ nhà

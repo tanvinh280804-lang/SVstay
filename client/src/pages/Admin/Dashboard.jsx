@@ -11,10 +11,10 @@ import {
   Users,
   Loader2,
 } from "lucide-react";
-import { getUsers } from "../../services/Admin/Users.service";
-import { getAdminRooms } from "../../services/Admin/Rooms.service";
-import { getAllRoomTypes } from "../../services/Admin/RoomTypes.service";
-import { getCurrentAdmin } from "../../services/Auth/AdminLogin.service";
+import { getUsers } from "../../Services/Admin/Users.service";
+import { getAdminRooms } from "../../Services/Admin/Rooms.service";
+import { getAllRoomTypes } from "../../Services/Admin/RoomTypes.service";
+import { getCurrentAdmin } from "../../Services/Auth/AdminLogin.service";
 
 const ROOM_ROW_GRID =
   "grid grid-cols-[minmax(210px,1.5fr)_minmax(170px,1.2fr)_minmax(120px,0.9fr)_minmax(120px,0.9fr)_minmax(110px,0.8fr)_88px] items-center gap-4";
@@ -46,6 +46,7 @@ export default function Dashboard() {
   const [summary, setSummary] = useState({
     customers: 0,
     owners: 0,
+    pendingOwners: 0,
     totalRooms: 0,
     pendingRooms: 0,
     roomTypes: 0,
@@ -70,10 +71,13 @@ export default function Dashboard() {
         const typeList =
           typesData?.roomType || typesData?.data || (Array.isArray(typesData) ? typesData : []);
 
+        const ownerList = owners?.users || [];
+
         setRooms(roomList);
         setSummary({
           customers: customers?.total ?? customers?.users?.length ?? 0,
-          owners: owners?.total ?? owners?.users?.length ?? 0,
+          owners: owners?.total ?? ownerList.length,
+          pendingOwners: ownerList.filter((owner) => Number(owner.is_active) === 3).length,
           totalRooms: roomsData?.pagination?.total ?? roomList.length,
           pendingRooms: roomList.filter((room) => Number(room.status) === 1).length,
           roomTypes: typeList.length,
@@ -110,10 +114,16 @@ export default function Dashboard() {
     {
       label: "Chủ trọ",
       value: summary.owners,
-      hint: "Tài khoản đăng tin",
+      hint:
+        summary.pendingOwners > 0
+          ? `${summary.pendingOwners} tài khoản chờ duyệt`
+          : "Tài khoản đăng tin",
       icon: Building2,
-      tone: "bg-[#F7F7F3] text-[#34443C]",
-      valueClass: "text-[#34443C]",
+      tone:
+        summary.pendingOwners > 0
+          ? "bg-[#FFF7ED] text-[#B45309]"
+          : "bg-[#F7F7F3] text-[#34443C]",
+      valueClass: summary.pendingOwners > 0 ? "text-[#B45309]" : "text-[#34443C]",
     },
     {
       label: "Phòng chờ duyệt",
@@ -168,6 +178,14 @@ export default function Dashboard() {
           </div>
 
           <div className="flex flex-wrap gap-2">
+            <Link
+              to="/admin/owner-approvals"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#174C3C]/20 bg-white/70 px-4 py-2.5 text-sm font-semibold text-[#174C3C] transition hover:bg-white lg:flex-none"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              Duyệt chủ trọ
+              {summary.pendingOwners > 0 ? ` (${summary.pendingOwners})` : ""}
+            </Link>
             <Link
               to="/admin/rooms"
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#174C3C]/20 bg-white/70 px-4 py-2.5 text-sm font-semibold text-[#174C3C] transition hover:bg-white lg:flex-none"

@@ -3,17 +3,20 @@ import * as AuthController from "../controllers/Auth.controller.js";
 import * as OwnerController from "../controllers/Owner.controller.js";
 import * as RoomController from "../controllers/Room.controller.js";
 import * as RoomTypeController from "../controllers/RoomType.controller.js";
+import * as UniversityController from "../controllers/University.controller.js";
 import * as OwnerMiddleware from "../middlewares/Owner.middleware.js";
 import upload from "../config/cloudinary.config.js";
 
 const ownerRouter = Router();
 
 // ==================== Owner Authentication routes ====================
+ownerRouter.post("/register", AuthController.ownerRegister);
 ownerRouter.post("/login", AuthController.ownerLogin);
 ownerRouter.get("/profile/me", OwnerMiddleware.ownerAuthorize, OwnerMiddleware.isOwnerActive, OwnerController.getMyProfile);
 ownerRouter.patch("/profile/me", OwnerMiddleware.ownerAuthorize, OwnerMiddleware.isOwnerActive, OwnerController.updateMyProfile);
 ownerRouter.get("/profile/:ownerId", OwnerMiddleware.ownerAuthorize, OwnerController.getProfile);
 ownerRouter.get("/room-types", RoomTypeController.getAllRoomTypes);
+ownerRouter.get("/universities", UniversityController.getAllUniversities);
 
 // ==================== Owner CRUD Room routes ====================
 // 1. Lấy danh sách phòng của Chủ trọ (hỗ trợ phân trang, tìm kiếm, lọc)

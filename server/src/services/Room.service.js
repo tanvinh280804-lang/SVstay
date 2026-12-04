@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Room from "../models/Room.js";
 import RoomType from "../models/RoomType.js";
+import University from "../models/University.js";
 import Owner from "../models/Owner.js";
 import { ROOM_STATUS } from "../constants/Room.constant.js";
 import { uploadToCloudinary } from "../config/cloudinary.config.js";
@@ -49,6 +50,71 @@ const parseAmenities = (amenities) => {
 };
 
 /**
+ * Số trường đại học tối đa được gắn vào mỗi phòng
+ */
+const MAX_NEARBY_UNIVERSITIES = 3;
+
+/**
+ * Chuẩn hóa danh sách trường đại học gần phòng từ FormData hoặc JSON
+ */
+const parseNearbyUniversities = (value) => {
+    if (!value) return [];
+    let list = [];
+    if (Array.isArray(value)) {
+        list = value;
+    } else if (typeof value === "string") {
+        try {
+            const parsed = JSON.parse(value);
+            list = Array.isArray(parsed) ? parsed : [parsed];
+        } catch {
+            list = value.split(",");
+        }
+    }
+    const ids = list.map((item) => String(item).trim()).filter(Boolean);
+    return [...new Set(ids)];
+};
+
+/**
+ * Kiểm tra danh sách trường đại học có tồn tại và còn hoạt động không
+ */
+const validateNearbyUniversities = async (ids) => {
+    if (ids.length > MAX_NEARBY_UNIVERSITIES) {
+        return { error: `Chỉ được chọn tối đa ${MAX_NEARBY_UNIVERSITIES} trường đại học gần phòng.` };
+    }
+    if (ids.length === 0) return { ids: [] };
+
+    const invalidId = ids.find((id) => !mongoose.Types.ObjectId.isValid(id));
+    if (invalidId) {
+        return { error: "Trường đại học được chọn không hợp lệ." };
+    }
+
+    const existingCount = await University.countDocuments({
+        _id: { $in: ids },
+        is_active: true,
+    });
+    if (existingCount !== ids.length) {
+        return { error: "Trường đại học được chọn không tồn tại hoặc đã ngừng sử dụng." };
+    }
+
+    return { ids };
+};
+
+/**
+ * Escape ký tự đặc biệt để dùng trong RegExp - tránh lỗi cú pháp và tấn công ReDoS
+ */
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Chuẩn hóa giá trị sắp xếp về danh sách an toàn
+ */
+const normalizeSort = (sort, fallback = "-createdAt") => {
+    const aliases = { price_asc: "price", price_desc: "-price", area_asc: "area", area_desc: "-area" };
+    const value = aliases[sort] || sort;
+    const allowed = ["-createdAt", "createdAt", "price", "-price", "area", "-area", "room_name", "-room_name"];
+    return allowed.includes(value) ? value : fallback;
+};
+
+/**
  * 1. Lấy danh sách phòng của Chủ trọ (kèm bộ lọc, tìm kiếm, phân trang)
  */
 export const getOwnerRoomsService = async (ownerId, query = {}) => {
@@ -67,7 +133,7 @@ export const getOwnerRoomsService = async (ownerId, query = {}) => {
 
         // Lọc theo từ khóa tìm kiếm (tên phòng, địa chỉ cụ thể, quận/huyện)
         if (search && search.trim()) {
-            const searchRegex = new RegExp(search.trim(), "i");
+            const searchRegex = new RegExp(escapeRegex(search.trim()), "i");
             filter.$or = [
                 { room_name: searchRegex },
                 { specific_address: searchRegex },
@@ -78,6 +144,13 @@ export const getOwnerRoomsService = async (ownerId, query = {}) => {
 
         // Lọc theo loại phòng
         if (room_type_id) {
+            if (!mongoose.Types.ObjectId.isValid(room_type_id)) {
+                return {
+                    message: "Lấy danh sách phòng thành công.",
+                    rooms: [],
+                    pagination: { total: 0, page: 1, limit: Number(limit) || 10, totalPages: 1 },
+                };
+            }
             filter.room_type_id = room_type_id;
         }
 
@@ -96,7 +169,8 @@ export const getOwnerRoomsService = async (ownerId, query = {}) => {
 
         let queryBuilder = Room.find(filter)
             .populate("room_type_id", "type_name type_slug")
-            .sort(sort);
+            .populate("nearby_universities", "name short_name slug city district")
+            .sort(normalizeSort(sort));
 
         let total = 0;
         let totalPages = 1;
@@ -136,7 +210,9 @@ export const getOwnerRoomByIdService = async (ownerId, roomId) => {
         const room = await Room.findOne({
             _id: roomId,
             owner_id: ownerId,
-        }).populate("room_type_id", "type_name type_slug description");
+        })
+            .populate("room_type_id", "type_name type_slug description")
+            .populate("nearby_universities", "name short_name slug city district");
 
         if (!room) {
             return { error: "Không tìm thấy phòng hoặc bạn không có quyền truy cập." };
@@ -174,6 +250,7 @@ export const createRoomService = async (ownerId, roomData, files = []) => {
             available_date,
             is_active = true,
             amenities,
+            nearby_universities,
             images: inputImages,
         } = roomData;
 
@@ -197,6 +274,14 @@ export const createRoomService = async (ownerId, roomData, files = []) => {
         const roomTypeExists = await RoomType.findById(room_type_id);
         if (!roomTypeExists) {
             return { error: "Loại phòng được chọn không tồn tại." };
+        }
+
+        // Kiểm tra danh sách trường đại học gần phòng (nếu có)
+        const universityCheck = await validateNearbyUniversities(
+            parseNearbyUniversities(nearby_universities)
+        );
+        if (universityCheck.error) {
+            return { error: universityCheck.error };
         }
 
         // Xử lý upload ảnh nếu có file gửi lên
@@ -249,6 +334,7 @@ export const createRoomService = async (ownerId, roomData, files = []) => {
             specific_address: specific_address.trim(),
             images: finalImages,
             amenities: parseAmenities(amenities),
+            nearby_universities: universityCheck.ids,
             electricity_price: Number(electricity_price) || 0,
             water_price: Number(water_price) || 0,
             deposit: Number(deposit) || 0,
@@ -258,10 +344,9 @@ export const createRoomService = async (ownerId, roomData, files = []) => {
             is_active: is_active === "false" || is_active === false ? false : true,
         });
 
-        const populatedRoom = await Room.findById(newRoom._id).populate(
-            "room_type_id",
-            "type_name type_slug"
-        );
+        const populatedRoom = await Room.findById(newRoom._id)
+            .populate("room_type_id", "type_name type_slug")
+            .populate("nearby_universities", "name short_name slug city district");
 
         return {
             message: "Thêm phòng mới thành công!",
@@ -321,6 +406,15 @@ export const updateRoomService = async (ownerId, roomId, roomData, files = []) =
         if (roomData.amenities !== undefined) {
             updateData.amenities = parseAmenities(roomData.amenities);
         }
+        if (roomData.nearby_universities !== undefined) {
+            const universityCheck = await validateNearbyUniversities(
+                parseNearbyUniversities(roomData.nearby_universities)
+            );
+            if (universityCheck.error) {
+                return { error: universityCheck.error };
+            }
+            updateData.nearby_universities = universityCheck.ids;
+        }
 
         // Xử lý upload ảnh mới
         let newUploadedImages = [];
@@ -362,7 +456,9 @@ export const updateRoomService = async (ownerId, roomId, roomData, files = []) =
             roomId,
             { $set: updateData },
             { returnDocument: "after", runValidators: true }
-        ).populate("room_type_id", "type_name type_slug");
+        )
+            .populate("room_type_id", "type_name type_slug")
+            .populate("nearby_universities", "name short_name slug city district");
 
         return {
             message: "Cập nhật phòng thành công!",
@@ -423,7 +519,9 @@ export const toggleRoomStatusService = async (ownerId, roomId, data = {}) => {
             roomId,
             { $set: updateData },
             { returnDocument: "after" }
-        ).populate("room_type_id", "type_name type_slug");
+        )
+            .populate("room_type_id", "type_name type_slug")
+            .populate("nearby_universities", "name short_name slug city district");
 
         return {
             message: "Cập nhật trạng thái phòng thành công!",
@@ -459,6 +557,7 @@ export const getActiveRoomsForCustomerService = async (query = {}) => {
             max_area,
             max_occupants,
             amenities,
+            university_id,
             status,
             page = 1,
             limit = 12,
@@ -476,7 +575,7 @@ export const getActiveRoomsForCustomerService = async (query = {}) => {
 
         // Tìm kiếm theo từ khóa
         if (search && search.trim()) {
-            const searchRegex = new RegExp(search.trim(), "i");
+            const searchRegex = new RegExp(escapeRegex(search.trim()), "i");
             filter.$or = [
                 { room_name: searchRegex },
                 { specific_address: searchRegex },
@@ -500,13 +599,20 @@ export const getActiveRoomsForCustomerService = async (query = {}) => {
                 };
             }
         } else if (room_type_id) {
+            if (!mongoose.Types.ObjectId.isValid(room_type_id)) {
+                return {
+                    message: "Lấy danh sách phòng thành công.",
+                    rooms: [],
+                    pagination: { total: 0, page: 1, limit: Number(limit) || 12, totalPages: 0 },
+                };
+            }
             filter.room_type_id = room_type_id;
         }
 
         // Lọc theo vị trí địa lý
-        if (province && province.trim()) filter.province = new RegExp(province.trim(), "i");
-        if (district && district.trim()) filter.district = new RegExp(district.trim(), "i");
-        if (ward && ward.trim()) filter.ward = new RegExp(ward.trim(), "i");
+        if (province && province.trim()) filter.province = new RegExp(escapeRegex(province.trim()), "i");
+        if (district && district.trim()) filter.district = new RegExp(escapeRegex(district.trim()), "i");
+        if (ward && ward.trim()) filter.ward = new RegExp(escapeRegex(ward.trim()), "i");
 
         // Lọc theo khoảng giá
         if ((min_price !== undefined && min_price !== "") || (max_price !== undefined && max_price !== "")) {
@@ -535,17 +641,24 @@ export const getActiveRoomsForCustomerService = async (query = {}) => {
             }
         }
 
+        // Lọc theo trường đại học gần phòng (Owner tự chọn, không suy đoán theo quận)
+        if (university_id) {
+            if (!mongoose.Types.ObjectId.isValid(university_id)) {
+                return {
+                    message: "Lấy danh sách phòng thành công.",
+                    rooms: [],
+                    pagination: { total: 0, page: 1, limit: Number(limit) || 12, totalPages: 0 },
+                };
+            }
+            filter.nearby_universities = university_id;
+        }
+
         // Chuẩn hóa phân trang
         const pageNum = Math.max(1, parseInt(page, 10) || 1);
         const limitNum = Math.max(1, parseInt(limit, 10) || 12);
 
         // Chuẩn hóa sắp xếp (sort)
-        let sortOption = "-createdAt";
-        if (sort === "price_asc" || sort === "price") sortOption = "price";
-        else if (sort === "price_desc" || sort === "-price") sortOption = "-price";
-        else if (sort === "area_desc" || sort === "-area") sortOption = "-area";
-        else if (sort === "area_asc" || sort === "area") sortOption = "area";
-        else if (sort) sortOption = sort;
+        const sortOption = normalizeSort(sort);
 
         const total = await Room.countDocuments(filter);
         const totalPages = Math.ceil(total / limitNum);
@@ -553,6 +666,7 @@ export const getActiveRoomsForCustomerService = async (query = {}) => {
         const rooms = await Room.find(filter)
             .populate("room_type_id", "type_name type_slug")
             .populate("owner_id", "full_name phone_number avatar email")
+            .populate("nearby_universities", "name short_name slug city district")
             .sort(sortOption)
             .skip((pageNum - 1) * limitNum)
             .limit(limitNum);
@@ -593,7 +707,8 @@ export const getRoomDetailForCustomerService = async (idOrSlug) => {
 
         const room = await Room.findOne(filter)
             .populate("room_type_id", "type_name type_slug description")
-            .populate("owner_id", "full_name phone_number avatar email address");
+            .populate("owner_id", "full_name phone_number avatar email address")
+            .populate("nearby_universities", "name short_name slug city district");
 
         if (!room) {
             return { error: "Phòng không tồn tại hoặc đã tạm dừng hiển thị." };
@@ -634,6 +749,7 @@ export const getRoomsForAdminService = async ({ status, page = 1, limit = 20 } =
             Room.find(filter)
                 .populate("owner_id", "full_name email phone_number")
                 .populate("room_type_id", "type_name")
+                .populate("nearby_universities", "name short_name slug city district")
                 .sort({ createdAt: -1 })
                 .skip((pageNum - 1) * limitNum)
                 .limit(limitNum),

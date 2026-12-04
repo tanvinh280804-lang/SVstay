@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "react-toastify";
-import { getAllRoomTypes, createRoomType } from "../../services/Admin/RoomTypes.service";
+import { getAllRoomTypes, createRoomType } from "../../Services/Admin/RoomTypes.service";
 
 export default function RoomTypes() {
   const [roomTypes, setRoomTypes] = useState([]);

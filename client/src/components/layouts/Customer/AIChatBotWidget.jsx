@@ -7,12 +7,9 @@ import {
   X,
   RotateCcw,
   AlertTriangle,
-  ChevronDown,
-  Building2,
   ExternalLink,
-  MessageSquare,
 } from "lucide-react";
-import { sendMessageToBot } from "../../../services/Customer/AIChatBot.service";
+import { sendMessageToBot } from "../../../Services/Customer/AIChatBot.service";
 
 // Các gợi ý câu hỏi nhanh
 const QUICK_SUGGESTIONS = [

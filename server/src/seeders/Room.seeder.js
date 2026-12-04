@@ -2,6 +2,7 @@ import "dotenv/config";
 import Room from "../models/Room.js";
 import Owner from "../models/Owner.js";
 import RoomType from "../models/RoomType.js";
+import University from "../models/University.js";
 import { ROOM_STATUS } from "../constants/Room.constant.js";
 import connectDB from "../config/database.config.js";
 import mongoose from "mongoose";
@@ -22,6 +23,7 @@ const defaultRooms = [
         specific_address: "Đường Nguyễn Văn Linh",
         images: [],
         amenities: ["Máy lạnh", "Giường", "Tủ quần áo", "Bếp", "Wifi"],
+        university_slugs: ["dai-hoc-su-pham-ky-thuat-da-nang", "dai-hoc-dong-a"],
         electricity_price: 3500,
         water_price: 15000,
         deposit: 4500000,
@@ -42,6 +44,7 @@ const defaultRooms = [
         specific_address: "Đường Ngô Quyền",
         images: [],
         amenities: ["Máy lạnh", "Máy giặt", "Tủ lạnh", "Ban công", "Wifi"],
+        university_slugs: ["dai-hoc-greenwich-da-nang"],
         electricity_price: 3500,
         water_price: 15000,
         deposit: 5500000,
@@ -62,6 +65,7 @@ const defaultRooms = [
         specific_address: "Đường Lê Văn Hiến",
         images: [],
         amenities: ["Máy lạnh", "Máy giặt", "Tủ lạnh", "Bếp", "Ban công", "Wifi"],
+        university_slugs: ["dai-hoc-kinh-te-da-nang", "dai-hoc-vku-da-nang"],
         electricity_price: 3500,
         water_price: 15000,
         deposit: 7500000,
@@ -82,6 +86,7 @@ const defaultRooms = [
         specific_address: "Đường Điện Biên Phủ",
         images: [],
         amenities: ["Máy lạnh", "Máy giặt", "Tủ lạnh", "Thang máy", "Camera", "Wifi"],
+        university_slugs: ["dai-hoc-duy-tan"],
         electricity_price: 3500,
         water_price: 15000,
         deposit: 6800000,
@@ -102,6 +107,7 @@ const defaultRooms = [
         specific_address: "Đường Âu Cơ",
         images: [],
         amenities: ["Giường", "Tủ quần áo", "Bếp chung", "Máy giặt", "Wifi"],
+        university_slugs: ["dai-hoc-bach-khoa-da-nang", "dai-hoc-su-pham-da-nang"],
         electricity_price: 3500,
         water_price: 15000,
         deposit: 3000000,
@@ -122,6 +128,7 @@ const defaultRooms = [
         specific_address: "Đường Cách Mạng Tháng Tám",
         images: [],
         amenities: ["Máy lạnh", "Giường", "Tủ lạnh", "Máy nước nóng", "Bàn học", "Wifi"],
+        university_slugs: ["dai-hoc-ngoai-ngu-da-nang"],
         electricity_price: 3500,
         water_price: 15000,
         deposit: 3800000,
@@ -142,6 +149,7 @@ const defaultRooms = [
         specific_address: "Đường Nguyễn Lương Bằng",
         images: [],
         amenities: ["Giường tầng", "Tủ cá nhân", "Máy lạnh", "Wifi", "Nhà vệ sinh riêng"],
+        university_slugs: ["dai-hoc-bach-khoa-da-nang", "dai-hoc-su-pham-da-nang"],
         electricity_price: 3500,
         water_price: 15000,
         deposit: 1200000,
@@ -162,6 +170,7 @@ const defaultRooms = [
         specific_address: "Đường Châu Thị Vĩnh Tế",
         images: [],
         amenities: ["Máy lạnh", "Máy giặt", "Tủ lạnh", "Bếp", "Ban công", "Wifi"],
+        university_slugs: ["dai-hoc-kinh-te-da-nang", "dai-hoc-vku-da-nang"],
         electricity_price: 3500,
         water_price: 15000,
         deposit: 8500000,
@@ -182,6 +191,7 @@ const defaultRooms = [
         specific_address: "Đường Đống Đa",
         images: [],
         amenities: ["Giường", "Tủ quần áo", "Máy lạnh", "Wifi", "Khu sinh hoạt chung"],
+        university_slugs: ["dai-hoc-su-pham-ky-thuat-da-nang", "dai-hoc-dong-a"],
         electricity_price: 3500,
         water_price: 15000,
         deposit: 2800000,
@@ -228,6 +238,29 @@ const RoomSeeder = async () => {
             );
         }
 
+        // Lấy danh sách trường đại học gắn cho phòng seed (dữ liệu mẫu, không suy đoán runtime)
+        const universitySlugs = [...new Set(
+            defaultRooms.flatMap((item) => item.university_slugs || [])
+        )];
+
+        const universities = await University.find({
+            slug: { $in: universitySlugs },
+        });
+
+        const universityMap = new Map(
+            universities.map((item) => [item.slug, item])
+        );
+
+        const missingUniversities = universitySlugs.filter(
+            (slug) => !universityMap.has(slug)
+        );
+
+        if (missingUniversities.length > 0) {
+            throw new Error(
+                `Không tìm thấy các trường đại học: ${missingUniversities.join(", ")}. Vui lòng chạy University Seeder trước.`
+            );
+        }
+
         // Tiến hành tạo dữ liệu phòng
         for (let i = 0; i < defaultRooms.length; i++) {
             const item = defaultRooms[i];
@@ -248,13 +281,16 @@ const RoomSeeder = async () => {
             // Lấy loại phòng tương ứng
             const roomType = roomTypeMap.get(item.room_type_slug);
 
-            // Loại bỏ trường trung gian room_type_slug
-            const { room_type_slug, ...roomData } = item;
+            // Loại bỏ các trường trung gian room_type_slug, university_slugs
+            const { room_type_slug, university_slugs, ...roomData } = item;
 
             await Room.create({
                 ...roomData,
                 owner_id: owner._id,
                 room_type_id: roomType._id,
+                nearby_universities: (university_slugs || [])
+                    .map((slug) => universityMap.get(slug)?._id)
+                    .filter(Boolean),
             });
 
             insertedCount++;

@@ -9,8 +9,6 @@ export const ADMIN_INFO_KEY = "admin_info";
  */
 export const adminLogin = async (payload) => {
     try {
-        console.log("Admin login payload:", payload);
-
         const response = await adminApi.post("/login", payload);
         
         if (response?.token) {

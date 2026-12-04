@@ -6,7 +6,8 @@ const adminSchema = new mongoose.Schema({
     username: {
         type: String,
         required: [true, "Tên đăng nhập là bắt buộc"],
-        trim: true
+        trim: true,
+        unique: true
     },
     password: {
         type: String,
@@ -17,7 +18,9 @@ const adminSchema = new mongoose.Schema({
         type: String,
         required: [true, "Email là bắt buộc"],
         trim: true,
-        example: [/\S+@\S+\.\S+/, "Email không hợp lệ"]
+        lowercase: true,
+        unique: true,
+        match: [/\S+@\S+\.\S+/, "Email không hợp lệ"]
     },
     avatar_url: {
         type: String,

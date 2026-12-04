@@ -27,6 +27,19 @@ export const ownerLogin = async (payload) => {
 };
 
 /**
+ * Service gửi yêu cầu đăng ký tài khoản Chủ trọ (chờ Admin phê duyệt)
+ * @param {Object} payload - { full_name, email, phone_number, identity_card, address, password }
+ */
+export const ownerRegister = async (payload) => {
+  try {
+    return await ownerApi.post("/register", payload);
+  } catch (error) {
+    console.error("Owner register error:", error);
+    throw error;
+  }
+};
+
+/**
  * Đăng xuất tài khoản Chủ trọ
  */
 export const ownerLogout = () => {
@@ -66,6 +79,7 @@ export const updateOwnerProfile = async (payload) => {
 
 export default {
   ownerLogin,
+  ownerRegister,
   ownerLogout,
   getCurrentOwner,
   isOwnerAuthenticated,

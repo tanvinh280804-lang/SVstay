@@ -1,13 +1,13 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Menu, Bell, LogIn, LogOut, User, Shield, ChevronDown } from "lucide-react";
+import { Menu, LogIn, LogOut, User, Shield, ChevronDown } from "lucide-react";
 import { toast } from "react-toastify";
 import {
   getCurrentAdmin,
   isAdminAuthenticated,
   adminLogout,
-} from "../../../services/Auth/AdminLogin.service";
+} from "../../../Services/Auth/AdminLogin.service";
 
 const Header = ({ toggleSidebar }) => {
   const navigate = useNavigate();
@@ -103,10 +103,10 @@ const Header = ({ toggleSidebar }) => {
                 ? "Loại phòng"
                 : location.pathname.includes("/admin/rooms")
                   ? "Phòng trọ"
-                  : location.pathname.includes("/admin/users")
-                    ? "Người dùng"
-                    : location.pathname.includes("/admin/settings")
-                      ? "Cài đặt"
+                  : location.pathname.includes("/admin/owner-approvals")
+                    ? "Duyệt chủ trọ"
+                    : location.pathname.includes("/admin/users")
+                      ? "Người dùng"
                       : "Dashboard"}
           </strong>
         </div>
@@ -114,18 +114,6 @@ const Header = ({ toggleSidebar }) => {
 
       {/* Khu vực thông tin bên phải */}
       <div className="flex items-center gap-3 md:gap-5 shrink-0">
-
-        {/* Nút thông báo */}
-        {isAuthenticated && (
-          <button
-            className="relative w-9 h-9 flex items-center justify-center rounded-lg text-[#707974] hover:text-[#174C3C] hover:bg-[#E7F0EB] transition-all duration-200 cursor-pointer"
-            aria-label="Thông báo"
-          >
-            <Bell className="w-[19px] h-[19px]" />
-
-            <span className="absolute top-[8px] right-[8px] w-2 h-2 bg-[#EA580C] rounded-full ring-2 ring-white"></span>
-          </button>
-        )}
 
         {/* Khối tài khoản: ĐÃ ĐĂNG NHẬP vs CHƯA ĐĂNG NHẬP */}
         {isAuthenticated ? (

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, RefreshCw, X, ClipboardCheck, Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
-import { getAdminRooms, reviewAdminRoom } from "../../services/Admin/Rooms.service";
+import { getAdminRooms, reviewAdminRoom } from "../../Services/Admin/Rooms.service";
 
 const statusText = { 0: "Từ chối/ẩn", 1: "Chờ duyệt", 2: "Đang hiển thị", 3: "Đã cho thuê" };
 const statusClass = {

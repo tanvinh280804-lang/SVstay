@@ -41,8 +41,23 @@ export const getRoomTypes = async () => {
   }
 };
 
+/**
+ * Lấy danh sách trường đại học để hiển thị/lọc (ưu tiên Đà Nẵng)
+ * @param {Object} params - { city }
+ */
+export const getUniversities = async (params = {}) => {
+  try {
+    const response = await customerApi.get("/universities", { params });
+    return response?.universities || [];
+  } catch (error) {
+    console.error("Error fetching universities for customer:", error);
+    return [];
+  }
+};
+
 export default {
   getActiveRooms,
   getRoomDetail,
   getRoomTypes,
+  getUniversities,
 };

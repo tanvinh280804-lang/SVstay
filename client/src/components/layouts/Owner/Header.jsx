@@ -7,7 +7,7 @@ import {
   ownerLogout,
   isOwnerAuthenticated,
   OWNER_PROFILE_CHANGE_EVENT,
-} from "../../../services/Auth/OwnerLogin.service";
+} from "../../../Services/Auth/OwnerLogin.service";
 
 const Header = ({ toggleSidebar }) => {
   const navigate = useNavigate();

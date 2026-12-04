@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
   ArrowLeft,
@@ -13,7 +13,7 @@ import {
   Mail,
   ShieldCheck,
 } from "lucide-react";
-import { ownerLogin } from "../../services/Auth/OwnerLogin.service";
+import { ownerLogin } from "../../Services/Auth/OwnerLogin.service";
 
 const inputClass =
   "h-11 w-full rounded-lg bg-[#F7F7F3] pl-10 pr-4 text-sm text-[#19211D] outline-none transition focus:bg-white focus:ring-2 focus:ring-[#174C3C]/20";
@@ -29,8 +29,10 @@ const ownerHighlights = [
 
 export default function OwnerLogin() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const registeredEmail = location.state?.registeredEmail || "";
   const [form, setForm] = useState({
-    email: "",
+    email: registeredEmail,
     password: "",
   });
 
@@ -60,9 +62,8 @@ export default function OwnerLogin() {
         password: form.password,
       };
 
-      const response = await ownerLogin(payload);
+      await ownerLogin(payload);
       toast.success("Đăng nhập thành công! Chào mừng Chủ trọ.");
-      console.log("Owner login response:", response);
 
       navigate("/owner/rooms");
     } catch (err) {
@@ -79,8 +80,8 @@ export default function OwnerLogin() {
   // Nút điền nhanh tài khoản mẫu đã seed
   const fillSampleAccount = () => {
     setForm({
-      email: "owner@svstay.com",
-      password: "123456",
+      email: "owner@example.com",
+      password: "owner123",
     });
     toast.info("Đã điền tài khoản mẫu!");
   };
@@ -115,6 +116,17 @@ export default function OwnerLogin() {
                 Quản lý phòng trọ, khách thuê và doanh thu hiệu quả cùng SVstay.
               </p>
             </div>
+
+            {registeredEmail && (
+              <div className="relative z-10 mb-4 flex items-start gap-2 rounded-lg border border-[#C7DBD0] bg-[#E7F0EB] px-3 py-2.5 text-xs leading-relaxed text-[#174C3C]">
+                <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
+                <span>
+                  Đã gửi yêu cầu đăng ký cho{" "}
+                  <strong className="font-semibold">{registeredEmail}</strong>. Tài khoản sẽ
+                  đăng nhập được sau khi Admin phê duyệt.
+                </span>
+              </div>
+            )}
 
             <form onSubmit={handleSubmit} className="relative z-10 space-y-4">
               <div>
@@ -195,6 +207,13 @@ export default function OwnerLogin() {
             </div>
 
             <p className="relative z-10 mt-4 text-center text-xs text-[#4F5A54]">
+              Chưa có tài khoản Chủ trọ?{" "}
+              <Link to="/owner/register" className="font-semibold text-[#174C3C] hover:underline">
+                Đăng ký ngay
+              </Link>
+            </p>
+
+            <p className="relative z-10 mt-2 text-center text-xs text-[#4F5A54]">
               Bạn là sinh viên?{" "}
               <Link to="/customer/login" className="font-semibold text-[#174C3C] hover:underline">
                 Đăng nhập tài khoản khách hàng

@@ -1,5 +1,5 @@
 import ProfileEditor from "../../components/ProfileEditor";
-import { getMyAdminProfile, updateMyAdminProfile } from "../../services/Admin/Profile.service";
+import { getMyAdminProfile, updateMyAdminProfile } from "../../Services/Admin/Profile.service";
 
 const fields = [
   { key: "username", label: "Tên đăng nhập", required: true },

@@ -22,7 +22,7 @@ import {
   ChevronUp,
 } from "lucide-react";
 
-import { getActiveRooms, getRoomTypes } from "../../services/Customer/Room.service";
+import { getActiveRooms, getRoomTypes } from "../../Services/Customer/Room.service";
 
 const areas = [
   {
@@ -49,15 +49,6 @@ const areas = [
     image:
       "https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=700&q=85",
   },
-];
-
-const universities = [
-  { short: "BK", name: "Đại học Bách Khoa Hà Nội" },
-  { short: "VNU", name: "Đại học Quốc gia Hà Nội" },
-  { short: "NEU", name: "Đại học Kinh tế Quốc dân" },
-  { short: "HCM", name: "Đại học Quốc gia TP.HCM" },
-  { short: "UEH", name: "Đại học Kinh tế TP.HCM" },
-  { short: "TDT", name: "Đại học Tôn Đức Thắng" },
 ];
 
 const benefits = [
@@ -168,9 +159,8 @@ export default function Homepage() {
   const featuredRoom = rooms[0];
   const visibleTypes = showAllTypes ? roomTypes : roomTypes.slice(0, 4);
 
-  // Giữ lại areas/universities cho các section thiết kế đang để trống.
+  // Giữ lại areas cho các section thiết kế đang để trống.
   void areas;
-  void universities;
 
   return (
     <div
@@ -255,9 +245,17 @@ export default function Homepage() {
               <div className="overflow-hidden rounded-xl border border-[#D5DFD9] bg-white shadow-sm">
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#E8ECE9] sm:aspect-[16/11]">
                   <img
-                    src={HERO_IMAGE}
-                    alt="Phòng trọ sinh viên tiện nghi, sáng sủa và ngăn nắp"
+                    src={featuredRoom?.images?.[0] || HERO_IMAGE}
+                    alt={
+                      featuredRoom?.room_name
+                        ? `Ảnh phòng ${featuredRoom.room_name}`
+                        : "Phòng trọ sinh viên tiện nghi, sáng sủa và ngăn nắp"
+                    }
                     className="h-full w-full object-cover"
+                    onError={(event) => {
+                      event.currentTarget.onerror = null;
+                      event.currentTarget.src = HERO_IMAGE;
+                    }}
                   />
                   <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded bg-[#174C3C] px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm">
                     <BadgeCheck size={13} />
@@ -488,13 +486,27 @@ export default function Homepage() {
                       </div>
                     </div>
 
-                    <div className="mt-3 space-y-1.5 border-t border-[#EDF2EE] pt-2.5">
-                      <div className="flex items-center gap-1 text-[11px] font-semibold text-[#174C3C]">
-                        <GraduationCap size={14} className="shrink-0" />
-                        <span className="truncate">
-                          Gần trường đại học · {room.district || room.province}
-                        </span>
-                      </div>
+                    <div className="mt-3 space-y-2 border-t border-[#EDF2EE] pt-3">
+                      {room.nearby_universities?.length ? (
+                        <div
+                          className="flex w-fit max-w-full items-center gap-1.5 rounded-md border border-[#DCE4DF] bg-[#F0F4EF] px-2 py-1 text-[11px] font-bold text-[#174C3C]"
+                          title={room.nearby_universities
+                            .map((university) => university.name)
+                            .join(", ")}
+                        >
+                          <GraduationCap size={14} className="shrink-0" />
+                          <span className="truncate">
+                            Gần trường:{" "}
+                            {room.nearby_universities
+                              .slice(0, 2)
+                              .map((university) => university.short_name || university.name)
+                              .join(", ")}
+                            {room.nearby_universities.length > 2
+                              ? ` +${room.nearby_universities.length - 2}`
+                              : ""}
+                          </span>
+                        </div>
+                      ) : null}
                       <div className="flex items-center gap-1 truncate text-[11px] text-gray-500">
                         <CheckCircle2 size={13} className="shrink-0 text-emerald-600" />
                         Điện:{" "}

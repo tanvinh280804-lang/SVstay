@@ -24,7 +24,8 @@ export const setUserStatus = async (type, userId, status) => {
     const Model = getModel(type);
     if (!Model) return { error: "Loại người dùng không hợp lệ." };
     const nextStatus = Number(status);
-    if (![0, 1, 2].includes(nextStatus)) return { error: "Trạng thái tài khoản không hợp lệ." };
+    const allowedStatuses = type === "owners" ? [0, 1, 2, 3] : [0, 1, 2];
+    if (!allowedStatuses.includes(nextStatus)) return { error: "Trạng thái tài khoản không hợp lệ." };
     const user = await Model.findById(userId);
     if (!user) return { error: "Không tìm thấy người dùng." };
     user.is_active = nextStatus;

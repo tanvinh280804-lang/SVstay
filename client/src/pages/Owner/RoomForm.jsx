@@ -9,6 +9,7 @@ import {
   DollarSign,
   MapPin,
   Check,
+  GraduationCap,
   Loader2,
 } from "lucide-react";
 import {
@@ -16,7 +17,10 @@ import {
   updateRoom,
   getOwnerRoomById,
   getRoomTypes,
-} from "../../services/Owner/Room.service";
+  getUniversities,
+} from "../../Services/Owner/Room.service";
+
+const MAX_NEARBY_UNIVERSITIES = 3;
 
 const COMMON_AMENITIES = [
   "Điều hòa",
@@ -54,6 +58,8 @@ export default function RoomForm() {
   const navigate = useNavigate();
 
   const [roomTypes, setRoomTypes] = useState([]);
+  const [universities, setUniversities] = useState([]);
+  const [universityQuery, setUniversityQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [fetchingRoom, setFetchingRoom] = useState(isEdit);
 
@@ -67,7 +73,7 @@ export default function RoomForm() {
     water_price: "",
     area: "",
     max_occupants: 2,
-    province: "TP. Hồ Chí Minh",
+    province: "Đà Nẵng",
     district: "",
     ward: "",
     specific_address: "",
@@ -75,6 +81,7 @@ export default function RoomForm() {
     available_date: "",
     status: 2, // 2: AVAILABLE
     amenities: [],
+    nearby_universities: [],
   });
 
   // Images
@@ -90,6 +97,8 @@ export default function RoomForm() {
         setFormData((prev) => ({ ...prev, room_type_id: types[0]._id }));
       }
     });
+
+    getUniversities().then((items) => setUniversities(items || []));
 
     if (isEdit) {
       getOwnerRoomById(roomId)
@@ -113,6 +122,9 @@ export default function RoomForm() {
               available_date: room.available_date ? room.available_date.substring(0, 10) : "",
               status: room.status ?? 2,
               amenities: room.amenities || [],
+              nearby_universities: (room.nearby_universities || [])
+                .map((university) => university?._id || university)
+                .filter(Boolean),
             });
             setExistingImages(room.images || []);
           }
@@ -139,6 +151,22 @@ export default function RoomForm() {
         : [...prev.amenities, item];
       return { ...prev, amenities: updated };
     });
+  };
+
+  const handleUniversityToggle = (universityId) => {
+    const exists = formData.nearby_universities.includes(universityId);
+
+    if (!exists && formData.nearby_universities.length >= MAX_NEARBY_UNIVERSITIES) {
+      toast.warning(`Chỉ được chọn tối đa ${MAX_NEARBY_UNIVERSITIES} trường đại học gần phòng.`);
+      return;
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      nearby_universities: exists
+        ? prev.nearby_universities.filter((id) => id !== universityId)
+        : [...prev.nearby_universities, universityId],
+    }));
   };
 
   // Chọn ảnh mới
@@ -222,6 +250,11 @@ export default function RoomForm() {
         payload.append("amenities", amenity);
       });
 
+      // Trường đại học gần phòng (Owner tự chọn)
+      formData.nearby_universities.forEach((universityId) => {
+        payload.append("nearby_universities", universityId);
+      });
+
       // Nếu đang sửa phòng và có giữ ảnh cũ
       if (isEdit) {
         existingImages.forEach((img) => {
@@ -249,6 +282,16 @@ export default function RoomForm() {
       setLoading(false);
     }
   };
+
+  const normalizedUniversityQuery = universityQuery.trim().toLowerCase();
+  const filteredUniversities = universities.filter((university) => {
+    if (!normalizedUniversityQuery) return true;
+    return [university.name, university.short_name, university.city, university.district]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase()
+      .includes(normalizedUniversityQuery);
+  });
 
   if (fetchingRoom) {
     return (
@@ -442,7 +485,7 @@ export default function RoomForm() {
                 name="province"
                 value={formData.province}
                 onChange={handleChange}
-                placeholder="VD: TP. Hồ Chí Minh hoặc Hà Nội"
+                placeholder="VD: Đà Nẵng"
                 className={inputClass}
                 required
               />
@@ -457,7 +500,7 @@ export default function RoomForm() {
                 name="district"
                 value={formData.district}
                 onChange={handleChange}
-                placeholder="VD: Quận Cầu Giấy hoặc Thủ Đức"
+                placeholder="VD: Hải Châu, Liên Chiểu..."
                 className={inputClass}
                 required
               />
@@ -470,7 +513,7 @@ export default function RoomForm() {
                 name="ward"
                 value={formData.ward}
                 onChange={handleChange}
-                placeholder="VD: Phường Dịch Vọng Hậu"
+                placeholder="VD: Phường Hòa Khánh"
                 className={inputClass}
               />
             </div>
@@ -484,7 +527,7 @@ export default function RoomForm() {
                 name="specific_address"
                 value={formData.specific_address}
                 onChange={handleChange}
-                placeholder="VD: Số 12 ngõ 45 phố Trần Thái Tông"
+                placeholder="VD: Số 12 đường Nguyễn Lương Bằng"
                 className={inputClass}
                 required
               />
@@ -536,7 +579,80 @@ export default function RoomForm() {
           </div>
         </div>
 
-        {/* Khối 5: Tải lên hình ảnh */}
+        {/* Khối 5: Trường đại học gần phòng */}
+        <div className={sectionClass}>
+          <h2 className={sectionTitleClass}>
+            <GraduationCap className="h-5 w-5 text-[#174C3C]" />
+            <span>Trường đại học gần phòng</span>
+          </h2>
+
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-[#707974]">
+              Chỉ chọn những trường bạn thực sự muốn giới thiệu. Hệ thống không tự đoán theo quận.
+            </p>
+            <span className="shrink-0 rounded-full border border-[#DCE4DF] bg-[#FAFAF6] px-2.5 py-1 text-[11px] font-semibold text-[#174C3C]">
+              Đã chọn {formData.nearby_universities.length}/{MAX_NEARBY_UNIVERSITIES}
+            </span>
+          </div>
+
+          <input
+            type="text"
+            value={universityQuery}
+            onChange={(event) => setUniversityQuery(event.target.value)}
+            placeholder="Tìm tên trường (VD: Bách khoa, Kinh tế, FPT...)"
+            className={inputClass}
+          />
+
+          {filteredUniversities.length > 0 ? (
+            <div className="grid max-h-80 grid-cols-1 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2">
+              {filteredUniversities.map((university) => {
+                const checked = formData.nearby_universities.includes(university._id);
+                return (
+                  <button
+                    key={university._id}
+                    type="button"
+                    onClick={() => handleUniversityToggle(university._id)}
+                    className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition ${
+                      checked
+                        ? "border-[#174C3C] bg-[#ECEEE7]"
+                        : "border-[#DCE4DF] bg-[#FAFAF6] hover:bg-[#F7F7F3]"
+                    }`}
+                  >
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-1.5">
+                        <span
+                          className={`truncate text-xs font-bold ${
+                            checked ? "text-[#174C3C]" : "text-[#19211D]"
+                          }`}
+                        >
+                          {university.short_name || university.name}
+                        </span>
+                        <span className="shrink-0 rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#526159]">
+                          {university.city}
+                        </span>
+                      </span>
+                      <span className="mt-0.5 block truncate text-[11px] text-[#526159]">
+                        {university.name}
+                      </span>
+                      {university.district ? (
+                        <span className="mt-0.5 block truncate text-[10px] text-[#8A948E]">
+                          Cơ sở chính: {university.district}
+                        </span>
+                      ) : null}
+                    </span>
+                    {checked ? <Check className="h-4 w-4 shrink-0 text-[#174C3C]" /> : null}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="rounded-xl border border-dashed border-[#DCE4DF] bg-[#FAFAF6] px-3 py-4 text-center text-xs text-[#707974]">
+              Không tìm thấy trường phù hợp với từ khóa.
+            </p>
+          )}
+        </div>
+
+        {/* Khối 6: Tải lên hình ảnh */}
         <div className={sectionClass}>
           <h2 className={sectionTitleClass}>
             <UploadCloud className="h-5 w-5 text-[#174C3C]" />

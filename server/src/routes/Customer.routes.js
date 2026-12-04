@@ -1,6 +1,7 @@
 import { Router } from "express";
 import * as RoomController from "../controllers/Room.controller.js";
 import * as RoomTypeController from "../controllers/RoomType.controller.js";
+import * as UniversityController from "../controllers/University.controller.js";
 import * as AuthController from "../controllers/Auth.controller.js";
 import * as AIChatBotController from "../controllers/AIChatBot.controller.js";
 import { customerAuthorize } from "../middlewares/Customer.middleware.js";
@@ -23,6 +24,9 @@ customerRouter.get("/rooms/:idOrSlug", RoomController.getRoomDetailForCustomer);
 
 // 3. Lấy danh sách loại phòng cho bộ lọc
 customerRouter.get("/room-types", RoomTypeController.getAllRoomTypes);
+
+// 4. Lấy danh sách trường đại học cho bộ lọc (ưu tiên Đà Nẵng)
+customerRouter.get("/universities", UniversityController.getAllUniversities);
 
 // ==================== AI Chatbot Tư vấn phòng trọ ====================
 customerRouter.post("/chatbot", AIChatBotController.chatWithBot);

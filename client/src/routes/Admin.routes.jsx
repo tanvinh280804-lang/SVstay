@@ -20,21 +20,27 @@ const AdminRoutes = (
           <Route path="profile" element={<Profile />} />
           <Route path="profile/:adminId" element={<Profile />} />
 
-          <Route path="users" element={<Users />} />
+          <Route path="users" element={<Users key="admin-users" />} />
+
+          <Route
+            path="owner-approvals"
+            element={
+              // key buộc trang này mount lại với bộ lọc mặc định "Chờ duyệt",
+              // tránh việc React giữ state cũ khi chuyển từ trang Người dùng sang.
+              <Users
+                key="admin-owner-approvals"
+                defaultType="owners"
+                defaultStatusFilter="3"
+                title="Duyệt tài khoản Chủ trọ"
+                description="Xem thông tin đăng ký và phê duyệt tài khoản Chủ trọ mới trước khi họ đăng nhập."
+                showTypeToggle={false}
+              />
+            }
+          />
 
           <Route path="room-types" element={<RoomTypes />} />
 
           <Route path="rooms" element={<Rooms />} />
-
-          <Route
-            path="settings"
-            element={
-              <div className="rounded-2xl border border-[#E2E8E4] bg-white p-6 shadow-sm">
-                <h1 className="text-xl font-bold text-[#19211D]">Cài đặt hệ thống</h1>
-                <p className="mt-1 text-sm text-[#707974]">Cấu hình tham số và tùy chọn hệ thống.</p>
-              </div>
-            }
-          />
         </Route>
       </Route>
 

@@ -21,7 +21,7 @@ export const getRoomsContextForAI = async () => {
             status: ROOM_STATUS.AVAILABLE,
         })
             .populate("room_type_id", "type_name type_slug")
-            .populate("owner_id", "fullName phoneNumber email")
+            .populate("owner_id", "full_name phone_number email")
             .select(
                 "room_name room_slug price deposit electricity_price water_price area max_occupants province district ward specific_address amenities description images"
             )
@@ -35,8 +35,8 @@ export const getRoomsContextForAI = async () => {
 
         const formattedList = rooms.map((r, index) => {
             const typeName = r.room_type_id?.type_name || "Phòng trọ";
-            const ownerName = r.owner_id?.fullName || "Chủ trọ SVstay";
-            const ownerPhone = r.owner_id?.phoneNumber || "1900 8888";
+            const ownerName = r.owner_id?.full_name || "Chủ trọ SVstay";
+            const ownerPhone = r.owner_id?.phone_number || "1900 8888";
             const address = `${r.specific_address || ""}, ${r.ward || ""}, ${r.district || ""}, ${r.province || ""}`.replace(/^, |, $/g, "").trim();
             const amenitiesStr = Array.isArray(r.amenities) && r.amenities.length > 0 ? r.amenities.join(", ") : "Cơ bản";
             const priceStr = Number(r.price || 0).toLocaleString("vi-VN") + " đ/tháng";

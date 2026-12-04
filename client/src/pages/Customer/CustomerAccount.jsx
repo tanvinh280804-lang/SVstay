@@ -1,5 +1,5 @@
 import ProfileEditor from "../../components/ProfileEditor";
-import { getCustomerProfile, updateCustomerProfile } from "../../services/Auth/CustomerAuth.service";
+import { getCustomerProfile, updateCustomerProfile } from "../../Services/Auth/CustomerAuth.service";
 
 const fields = [
   { key: "full_name", label: "Họ và tên", required: true },

@@ -18,7 +18,7 @@ import {
   toggleRoomStatus,
   deleteRoom,
   getRoomTypes,
-} from "../../services/Owner/Room.service";
+} from "../../Services/Owner/Room.service";
 
 const STATUS_MAP = {
   2: { label: "Đang trống", color: "border-[#C7DBD0] bg-[#E7F0EB] text-[#174C3C]" },

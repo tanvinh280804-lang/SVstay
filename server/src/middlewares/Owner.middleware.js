@@ -112,6 +112,12 @@ export const isOwnerActive = async (req, res, next) => {
             });
         }
 
+        if (owner.is_active === OWNER_ISACTIVE.PENDING) {
+            return res.status(403).json({
+                message: "Tài khoản Chủ Trọ đang chờ Admin phê duyệt."
+            });
+        }
+
         if (owner.is_active !== OWNER_ISACTIVE.ACTIVE) {
             return res.status(403).json({
                 message: "Tài khoản Chủ Trọ đã bị khóa hoặc không hoạt động."

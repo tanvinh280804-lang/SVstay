@@ -105,6 +105,20 @@ export const getRoomTypes = async () => {
   }
 };
 
+/**
+ * Lấy danh sách trường đại học để Chủ trọ gắn vào phòng (ưu tiên Đà Nẵng)
+ * @param {Object} params - { city }
+ */
+export const getUniversities = async (params = {}) => {
+  try {
+    const response = await ownerApi.get("/universities", { params });
+    return response?.universities || [];
+  } catch (error) {
+    console.error("Error fetching universities for owner:", error);
+    return [];
+  }
+};
+
 export default {
   getOwnerRooms,
   getOwnerRoomById,
@@ -113,4 +127,5 @@ export default {
   toggleRoomStatus,
   deleteRoom,
   getRoomTypes,
+  getUniversities,
 };

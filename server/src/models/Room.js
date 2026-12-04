@@ -86,6 +86,17 @@ const roomSchema = new mongoose.Schema({
         default: [],
     },
 
+    // Các trường đại học do Chủ trọ tự chọn (không suy đoán theo quận)
+    nearby_universities: {
+        type: [
+            {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "University",
+            },
+        ],
+        default: [],
+    },
+
     electricity_price: {
         type: Number,
         default: 0,

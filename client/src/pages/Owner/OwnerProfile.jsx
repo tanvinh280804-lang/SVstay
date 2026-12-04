@@ -1,5 +1,5 @@
 import ProfileEditor from "../../components/ProfileEditor";
-import { getOwnerProfile, updateOwnerProfile } from "../../services/Auth/OwnerLogin.service";
+import { getOwnerProfile, updateOwnerProfile } from "../../Services/Auth/OwnerLogin.service";
 
 const fields = [
   { key: "full_name", label: "Họ và tên", required: true },

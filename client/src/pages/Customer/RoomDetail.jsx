@@ -13,6 +13,7 @@ import {
   Droplets,
   ExternalLink,
   FileText,
+  GraduationCap,
   Images,
   Loader2,
   MapPin,
@@ -25,7 +26,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { getRoomDetail } from "../../services/Customer/Room.service";
+import { getRoomDetail } from "../../Services/Customer/Room.service";
 
 const money = (value) => `${Number(value || 0).toLocaleString("vi-VN")} đ`;
 
@@ -108,6 +109,7 @@ export default function RoomDetail() {
   }
 
   const { room, related_rooms: related = [] } = data;
+  const nearbyUniversities = (room.nearby_universities || []).filter(Boolean);
   const images = room.images?.length ? room.images : [FALLBACK_IMAGE];
   const thumbnails = images.slice(1, 5);
   const hiddenPhotos = Math.max(0, images.length - 5);
@@ -404,6 +406,88 @@ export default function RoomDetail() {
                 </div>
               ) : null}
             </section>
+
+            {/* Trường đại học gần đây (Owner tự chọn, không suy đoán theo quận) */}
+            {nearbyUniversities.length > 0 ? (
+              <section className="overflow-hidden rounded-xl border border-[#C7DBD0] bg-[#FAFAF6] shadow-sm">
+                <div className="border-b border-[#DCE4DF] bg-[#ECEEE7] px-5 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#174C3C] text-white shadow-sm">
+                        <GraduationCap size={20} />
+                      </span>
+                      <div>
+                        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#526159]">
+                          Gần trường học
+                        </p>
+                        <h2 className="mt-0.5 text-lg font-bold text-[#174C3C]">
+                          Trường đại học gần đây
+                        </h2>
+                      </div>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#174C3C]/20 bg-white px-3 py-1 text-xs font-bold text-[#174C3C] shadow-sm">
+                      <MapPin size={13} />
+                      {nearbyUniversities.length} trường
+                    </span>
+                  </div>
+                  <p className="mt-3 flex items-start gap-1.5 text-xs text-[#526159]">
+                    <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-[#174C3C]" />
+                    Danh sách do chủ trọ cung cấp, không phải khoảng cách đo tự động.
+                  </p>
+                </div>
+
+                <div className="space-y-2.5 p-4 sm:p-5">
+                  {nearbyUniversities.map((university) => {
+                    const universityQueryText = [university.name, university.district, university.city]
+                      .filter(Boolean)
+                      .join(", ");
+                    const universityUrl = hasAddress
+                      ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(address)}&destination=${encodeURIComponent(universityQueryText)}`
+                      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(universityQueryText)}`;
+
+                    return (
+                      <div
+                        key={university._id}
+                        className="flex flex-col gap-3 rounded-xl border border-[#E2E8E4] bg-white p-3.5 shadow-sm transition hover:border-[#C7DBD0] hover:shadow-md sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F0F4EF] text-[#174C3C] ring-1 ring-[#DCE4DF]">
+                            <GraduationCap size={18} />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {university.short_name ? (
+                                <span className="rounded bg-[#174C3C] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                  {university.short_name}
+                                </span>
+                              ) : null}
+                              <p className="truncate text-sm font-bold text-[#19211D]">
+                                {university.name}
+                              </p>
+                            </div>
+                            <p className="mt-1 flex items-center gap-1 truncate text-xs text-[#707974]">
+                              <MapPin size={12} className="shrink-0 text-[#174C3C]" />
+                              Khu vực:{" "}
+                              {[university.district, university.city].filter(Boolean).join(" · ") ||
+                                "Chưa cập nhật"}
+                            </p>
+                          </div>
+                        </div>
+                        <a
+                          href={universityUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#174C3C] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#0F382C] sm:w-auto"
+                        >
+                          <ExternalLink size={13} />
+                          {hasAddress ? "Chỉ đường" : "Xem bản đồ"}
+                        </a>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null}
 
             {/* Phòng tương tự */}
             {related.length > 0 ? (

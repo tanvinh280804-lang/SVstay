@@ -34,8 +34,13 @@ const ownerSchema = new mongoose.Schema({
     },
     is_active: {
         type: Number,
-        enum: [OWNER_ISACTIVE.ACTIVE, OWNER_ISACTIVE.INACTIVE, OWNER_ISACTIVE.BANNED],
-        default: OWNER_ISACTIVE.ACTIVE,
+        enum: [
+            OWNER_ISACTIVE.ACTIVE,
+            OWNER_ISACTIVE.INACTIVE,
+            OWNER_ISACTIVE.BANNED,
+            OWNER_ISACTIVE.PENDING,
+        ],
+        default: OWNER_ISACTIVE.PENDING,
     }
 }, { timestamps: true });
 

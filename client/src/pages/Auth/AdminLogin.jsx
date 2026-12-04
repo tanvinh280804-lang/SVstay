@@ -10,7 +10,7 @@ import {
   UserRound,
   Loader2,
 } from "lucide-react";
-import { adminLogin } from "../../services/Auth/AdminLogin.service";
+import { adminLogin } from "../../Services/Auth/AdminLogin.service";
 
 const inputClass =
   "h-11 w-full rounded-lg border border-[#DCE4DF] bg-[#F7F7F3] pl-10 pr-3 text-sm text-[#19211D] outline-none transition placeholder:text-[#8A948E] focus:border-[#174C3C] focus:bg-white focus:ring-2 focus:ring-[#174C3C]/10";

@@ -5,7 +5,6 @@ import {
   Package,
   Building2,
   UserRound,
-  Settings,
   ExternalLink,
   ShieldCheck,
   ChevronLeft,
@@ -19,10 +18,10 @@ const menuItems = [
     end: true,
   },
   { title: "Người dùng", icon: Users, path: "/admin/users" },
+  { title: "Duyệt chủ trọ", icon: ShieldCheck, path: "/admin/owner-approvals" },
   { title: "Loại phòng", icon: Package, path: "/admin/room-types" },
   { title: "Phòng trọ", icon: Building2, path: "/admin/rooms" },
   { title: "Hồ sơ Admin", icon: UserRound, path: "/admin/profile" },
-  { title: "Cài đặt", icon: Settings, path: "/admin/settings" },
 ];
 
 const Sidebar = ({ collapsed, toggleSidebar }) => {

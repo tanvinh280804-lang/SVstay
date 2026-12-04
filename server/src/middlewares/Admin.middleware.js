@@ -36,6 +36,14 @@ export const AdminAuthorize = async (req, res, next) => {
             });
         }
 
+        if (admin.is_active !== ADMIN_ISACTIVE.ACTIVE) {
+            return res.status(403).json({
+                message: admin.is_active === ADMIN_ISACTIVE.BANNED
+                    ? "Tài khoản Admin đã bị khóa."
+                    : "Tài khoản Admin đang bị tạm khóa."
+            });
+        }
+
         req.admin = admin;
         req.user = decoded;
 

@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from "react-router-dom";
-import { isOwnerAuthenticated } from "../../services/Auth/OwnerLogin.service";
+import { isOwnerAuthenticated } from "../../Services/Auth/OwnerLogin.service";
 
 export const OwnerGuestRoute = () => {
   return isOwnerAuthenticated()
